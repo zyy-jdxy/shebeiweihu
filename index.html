@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>实训中心设备维保系统 | 每台设备独立二维码</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; }
+        body { background: #f1f5f9; padding: 16px; }
+        .container { max-width: 1400px; margin: 0 auto; }
+        .header { background: white; border-radius: 28px; padding: 1rem 1.5rem; margin-bottom: 1.5rem; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1rem; }
+        .title h1 { font-size: 1.5rem; background: linear-gradient(135deg, #1e3c72, #2b3b6e); -webkit-background-clip: text; background-clip: text; color: transparent; }
+        .title p { color: #475569; font-size: 0.75rem; margin-top: 4px; }
+        .btn { border: none; background: white; padding: 8px 18px; border-radius: 40px; font-weight: 600; font-size: 0.8rem; cursor: pointer; border: 1px solid #cbd5e1; display: inline-flex; align-items: center; gap: 6px; }
+        .btn-primary { background: #1e3c72; border-color: #1e3c72; color: white; }
+        .btn-primary:hover { background: #0f2b4f; }
+        .dashboard { display: flex; flex-wrap: wrap; gap: 1.5rem; }
+        .card { background: white; border-radius: 28px; overflow: hidden; flex: 1; min-width: 320px; box-shadow: 0 8px 20px rgba(0,0,0,0.05); }
+        .card-header { padding: 1rem 1.2rem; border-bottom: 1px solid #e2e8f0; font-weight: 700; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+        .card-body { padding: 1.2rem; }
+        .form-group { margin-bottom: 1rem; }
+        label { font-weight: 600; font-size: 0.8rem; display: block; margin-bottom: 5px; color: #1e293b; }
+        input, select, textarea { width: 100%; padding: 10px 14px; border: 1px solid #cbd5e1; border-radius: 24px; font-size: 0.85rem; }
+        .image-upload-area { border: 1px dashed #94a3b8; border-radius: 20px; padding: 12px; text-align: center; cursor: pointer; font-size: 0.8rem; background: #fafcff; }
+        .image-preview { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+        .preview-img { width: 65px; height: 65px; object-fit: cover; border-radius: 12px; border: 1px solid #cbd5e1; }
+        .device-grid { max-height: 550px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
+        .device-item { background: #f8fafc; border-radius: 20px; padding: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; border: 1px solid #e2e8f0; }
+        .device-info { flex: 2; }
+        .device-name { font-weight: 700; font-size: 0.95rem; }
+        .device-id { font-size: 0.65rem; color: #475569; margin-top: 2px; }
+        .qrcode-mini { width: 52px; height: 52px; background: white; border-radius: 12px; display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+        .small-btn { padding: 5px 12px; font-size: 0.7rem; border-radius: 30px; background: white; border: 1px solid #cbd5e1; cursor: pointer; }
+        table { width: 100%; border-collapse: collapse; font-size: 0.7rem; }
+        th, td { padding: 8px 5px; text-align: left; border-bottom: 1px solid #e2e8f0; vertical-align: top; }
+        th { background: #f1f5f9; }
+        .record-img { width: 42px; height: 42px; border-radius: 8px; cursor: pointer; object-fit: cover; }
+        .footer { margin-top: 1.5rem; text-align: center; font-size: 0.7rem; color: #62748c; }
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); justify-content: center; align-items: center; z-index: 2000; }
+        .modal-content img { max-width: 90vw; max-height: 90vh; border-radius: 16px; }
+        .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: #1e293b; color: white; padding: 8px 20px; border-radius: 40px; font-size: 0.8rem; z-index: 1500; white-space: nowrap; }
+        .verify-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); backdrop-filter: blur(3px); display: flex; align-items: center; justify-content: center; z-index: 5000; }
+        .verify-card { background: white; border-radius: 32px; padding: 24px 20px; width: 280px; text-align: center; }
+        .verify-card input { width: 100%; padding: 12px; border-radius: 60px; text-align: center; margin-bottom: 20px; border: 1px solid #cbd5e1; }
+        .verify-card button { background: #1e3c72; color: white; border: none; padding: 10px; border-radius: 40px; width: 100%; cursor: pointer; }
+        .auth-status { background: #fef9e3; border-radius: 20px; padding: 6px 12px; margin-bottom: 12px; font-size: 0.7rem; display: flex; align-items: center; gap: 6px; }
+        .info-note { font-size: 0.7rem; margin-top: 12px; color: #475569; background: #eef2ff; padding: 8px 12px; border-radius: 16px; }
+        @media (max-width: 700px) { .device-item { flex-direction: column; align-items: flex-start; } }
+    </style>
+    <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <div class="title"><h1>🔧 实训中心 · 独立设备二维码维保系统</h1><p>每台设备独立二维码 | 扫码自动绑定 | 验证密码: jdxy123</p></div>
+        <div class="actions"><button class="btn" id="exportAllBtn">📎 导出全部记录</button><button class="btn" id="clearAllBtn">🗑️ 清空记录</button></div>
+    </div>
+    <div class="dashboard">
+        <!-- 左侧：设备列表 + 独立二维码 -->
+        <div class="card">
+            <div class="card-header">📟 设备台账 & 独立二维码 <button class="btn" id="addDeviceBtn" style="padding:4px 12px;">+ 新增设备</button></div>
+            <div class="card-body"><div class="device-grid" id="deviceListContainer"></div><div class="info-note">💡 每台设备二维码永久固定，点击可放大保存打印。扫码后自动绑定该设备，填写维修记录即可。</div></div>
+        </div>
+        <!-- 右侧：维修上报 -->
+        <div class="card">
+            <div class="card-header">📤 维修上报 <span id="selectedDeviceBadge" style="background:#eef2ff; padding:4px 12px; border-radius:30px; font-size:0.7rem;">未选择设备</span></div>
+            <div class="card-body">
+                <div id="authStatus" class="auth-status">🔐 <span id="authStatusText">未验证</span></div>
+                <form id="repairForm">
+                    <div class="form-group"><label>🔧 当前设备</label><input type="text" id="selectedDeviceName" readonly placeholder="请扫描设备二维码或点击左侧上报" style="background:#f1f5f9;"><input type="hidden" id="selectedDeviceId"></div>
+                    <div class="form-group"><label>👤 检修人员 *</label><input type="text" id="inspector" placeholder="姓名/工号" required></div>
+                    <div class="form-group"><label>⚙️ 检修结果 *</label><select id="repairResult"><option value="正常">✅ 正常</option><option value="已修复">🔧 已修复</option><option value="待更换配件">⚠️ 待更换配件</option><option value="报废处理">🚫 报废处理</option></select></div>
+                    <div class="form-group"><label>📝 维修记录 *</label><textarea id="repairNote" rows="2" placeholder="详细维修内容..." required></textarea></div>
+                    <div class="form-group"><label>📸 现场图片（最多4张）</label><div class="image-upload-area" id="imageUploadZone">📷 点击或拖拽上传<input type="file" id="imageInput" accept="image/jpeg,image/png" multiple style="display:none;"></div><div id="imagePreviewContainer" class="image-preview"></div></div>
+                    <div class="form-group"><label>📅 检修日期</label><input type="date" id="repairDate"></div>
+                    <button type="submit" class="btn btn-primary" style="width:100%;" id="submitBtn">✅ 提交维修记录</button>
+                </form>
+                <hr style="margin:18px 0;">
+                <div style="display:flex; justify-content:space-between;"><span style="font-weight:600;">📋 维修历史记录</span><span id="recordCount" style="background:#e2e8f0; padding:2px 10px; border-radius:30px;">0条</span></div>
+                <div style="max-height: 280px; overflow-y: auto; margin-top: 8px;"><table id="recordTable"><thead><tr><th>设备</th><th>检修人</th><th>结果</th><th>记录</th><th>图片</th><th>日期</th></tr></thead><tbody id="tableBody"><tr><td colspan="6" style="text-align:center; color:#94a3b8;">暂无记录</td></tr></tbody></table></div>
+            </div>
+        </div>
+    </div>
+    <div class="footer">✅ 数据永久存储于浏览器本地 | 验证密码: jdxy123 | 每台设备二维码独立且永久有效</div>
+</div>
+<div id="imageModal" class="modal" onclick="closeModal()"><div class="modal-content"><img id="modalImg"></div></div>
+
+<script>
+    // 存储KEY
+    const DEVICES_KEY = "IndependentDevices";
+    const REPAIRS_KEY = "IndependentRepairs";
+    const AUTH_KEY = "IndependentAuth";
+
+    let devices = [], repairs = [], isAuthenticated = false, authTimer = null, currentImages = [];
+    const VALID_PASSWORD = "jdxy123";
+
+    // DOM 元素
+    const deviceListContainer = document.getElementById('deviceListContainer');
+    const selectedDeviceName = document.getElementById('selectedDeviceName');
+    const selectedDeviceId = document.getElementById('selectedDeviceId');
+    const inspector = document.getElementById('inspector');
+    const repairResult = document.getElementById('repairResult');
+    const repairNote = document.getElementById('repairNote');
+    const repairDate = document.getElementById('repairDate');
+    const imageInput = document.getElementById('imageInput');
+    const imagePreview = document.getElementById('imagePreviewContainer');
+    const tableBody = document.getElementById('tableBody');
+    const recordCountSpan = document.getElementById('recordCount');
+    const selectedBadge = document.getElementById('selectedDeviceBadge');
+    const authStatusText = document.getElementById('authStatusText');
+    const submitBtn = document.getElementById('submitBtn');
+
+    // 获取当前页面完整地址（用于二维码）
+    function getCurrentPageUrl() {
+        return window.location.href.split('?')[0];
+    }
+
+    // 生成设备二维码内容（页面地址 + 设备ID参数）
+    function getDeviceQRCodeUrl(deviceId) {
+        return getCurrentPageUrl() + "?device_id=" + encodeURIComponent(deviceId);
+    }
+
+    // 验证会话
+    function checkAuth() {
+        let session = localStorage.getItem(AUTH_KEY);
+        if (session) {
+            try { let { expires } = JSON.parse(session); if (Date.now() < expires) { isAuthenticated = true; updateAuthUI(true); return; } } catch(e) {}
+        }
+        isAuthenticated = false; updateAuthUI(false);
+    }
+    function setAuth() {
+        let expires = Date.now() + 5 * 60 * 1000;
+        localStorage.setItem(AUTH_KEY, JSON.stringify({ expires }));
+        isAuthenticated = true; updateAuthUI(true);
+        if (authTimer) clearTimeout(authTimer);
+        authTimer = setTimeout(() => { isAuthenticated = false; updateAuthUI(false); localStorage.removeItem(AUTH_KEY); showToast("验证已过期"); }, 5 * 60 * 1000);
+    }
+    function updateAuthUI(status) {
+        if (status) { authStatusText.innerText = "已验证通过 (有效期5分钟)"; document.getElementById('authStatus').style.background = "#e0f2fe"; submitBtn.disabled = false; submitBtn.style.opacity = "1"; }
+        else { authStatusText.innerText = "未验证，需输入密码 jdxy123"; document.getElementById('authStatus').style.background = "#fef9e3"; submitBtn.disabled = true; submitBtn.style.opacity = "0.6"; }
+    }
+    function showAuthDialog(callback) {
+        if (isAuthenticated) { if (callback) callback(); return; }
+        let overlay = document.createElement('div'); overlay.className = 'verify-overlay';
+        overlay.innerHTML = `<div class="verify-card"><h3>🔐 安全验证</h3><input type="password" id="authPwd" placeholder="密码: jdxy123"><button id="authBtn">确认</button><div id="authErr" style="color:red; font-size:12px; margin-top:8px;"></div></div>`;
+        document.body.appendChild(overlay);
+        let inp = overlay.querySelector('#authPwd'), btn = overlay.querySelector('#authBtn'), err = overlay.querySelector('#authErr');
+        let verify = () => { if (inp.value.trim() === VALID_PASSWORD) { setAuth(); overlay.remove(); if (callback) callback(); showToast("验证成功"); } else { err.innerText = "密码错误"; inp.value = ""; inp.focus(); } };
+        btn.onclick = verify; inp.onkeypress = (e) => { if (e.key === 'Enter') verify(); };
+        overlay.onclick = (e) => { if (e.target === overlay) overlay.remove(); };
+        setTimeout(() => inp.focus(), 50);
+    }
+
+    // 数据加载保存
+    function loadData() {
+        let storedDevices = localStorage.getItem(DEVICES_KEY);
+        if (storedDevices) devices = JSON.parse(storedDevices);
+        else devices = [
+            { id: "dev_cnc_001", name: "数控铣床 XK713", code: "XK713", createdAt: Date.now() },
+            { id: "dev_3d_002", name: "3D打印机 CT-300", code: "CT300", createdAt: Date.now() },
+            { id: "dev_elec_003", name: "电气实训台 DL-01", code: "DL01", createdAt: Date.now() }
+        ];
+        let storedRepairs = localStorage.getItem(REPAIRS_KEY);
+        repairs = storedRepairs ? JSON.parse(storedRepairs) : [];
+        renderDeviceList(); renderRepairTable(); updateRecordCount(); checkAuth();
+    }
+    function saveDevices() { localStorage.setItem(DEVICES_KEY, JSON.stringify(devices)); }
+    function saveRepairs() { localStorage.setItem(REPAIRS_KEY, JSON.stringify(repairs)); updateRecordCount(); }
+    function updateRecordCount() { recordCountSpan.innerText = repairs.length + "条"; }
+
+    // 渲染设备列表（每台设备独立二维码）
+    function renderDeviceList() {
+        if (!deviceListContainer) return;
+        if (devices.length === 0) { deviceListContainer.innerHTML = '<div style="padding:20px;text-align:center;">暂无设备，请点击新增</div>'; return; }
+        let html = '';
+        devices.forEach(device => {
+            let repairCount = repairs.filter(r => r.deviceId === device.id).length;
+            html += `<div class="device-item"><div class="device-info"><div class="device-name">${escapeHtml(device.name)}</div><div class="device-id">编号: ${escapeHtml(device.code || device.id)} | 维修次数: ${repairCount}</div></div><div class="qrcode-mini" id="qr_${device.id}" style="cursor:pointer;"></div><div><button class="small-btn select-device" data-id="${device.id}" data-name="${device.name}">📱 上报</button><button class="small-btn export-device" data-id="${device.id}" data-name="${device.name}">📄 导出</button></div></div>`;
+        });
+        deviceListContainer.innerHTML = html;
+        // 为每个设备生成二维码
+        devices.forEach(device => {
+            let qrDiv = document.getElementById(`qr_${device.id}`);
+            if (qrDiv) {
+                qrDiv.innerHTML = "";
+                let qrUrl = getDeviceQRCodeUrl(device.id);
+                new QRCode(qrDiv, { text: qrUrl, width: 48, height: 48, colorDark: "#1e3c72", colorLight: "#ffffff", correctLevel: QRCode.CorrectLevel.M });
+                qrDiv.onclick = (e) => { e.stopPropagation(); showLargeQR(qrUrl, device.name); };
+            }
+        });
+        // 绑定上报按钮
+        document.querySelectorAll('.select-device').forEach(btn => { btn.onclick = () => selectDevice(btn.dataset.id, btn.dataset.name); });
+        // 绑定导出设备按钮
+        document.querySelectorAll('.export-device').forEach(btn => { btn.onclick = () => exportDeviceRecords(btn.dataset.id, btn.dataset.name); });
+    }
+
+    function selectDevice(id, name) {
+        selectedDeviceId.value = id; selectedDeviceName.value = name; selectedBadge.innerText = `当前: ${name}`;
+        currentImages = []; refreshImagePreview(); repairNote.value = ''; inspector.value = ''; repairResult.value = '正常';
+        if (!repairDate.value) repairDate.value = new Date().toISOString().slice(0,10);
+    }
+
+    function showLargeQR(url, name) {
+        let modal = document.createElement('div'); modal.style.cssText = 'position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.85); display:flex; justify-content:center; align-items:center; z-index:3000;';
+        modal.innerHTML = `<div style="background:white; padding:24px; border-radius:32px; text-align:center; max-width:85%;"><strong>${escapeHtml(name)} 独立维修码</strong><div id="bigQR" style="margin:15px auto;"></div><p style="font-size:12px;">扫码自动绑定该设备，填写维修记录</p><button class="btn" id="closeQR">关闭</button></div>`;
+        document.body.appendChild(modal);
+        new QRCode(document.getElementById("bigQR"), { text: url, width: 220, height: 220 });
+        document.getElementById('closeQR').onclick = () => modal.remove();
+        modal.onclick = (e) => { if (e.target === modal) modal.remove(); };
+    }
+
+    function exportDeviceRecords(deviceId, deviceName) {
+        let deviceRepairs = repairs.filter(r => r.deviceId === deviceId);
+        if (deviceRepairs.length === 0) { alert(`设备“${deviceName}”暂无维修记录`); return; }
+        let headers = ['设备名称','检修人员','检修结果','维修记录','检修日期','提交时间'];
+        let rows = deviceRepairs.map(r => [`"${r.deviceName}"`,`"${r.inspector}"`,`"${r.result}"`,`"${r.note}"`,`"${r.repairDate}"`,`"${r.submitTime}"`].join(','));
+        let csv = [headers.join(','), ...rows].join('\n');
+        let blob = new Blob(["\uFEFF" + csv], { type: "text/csv" });
+        let a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `${deviceName}_维修记录.csv`; a.click(); URL.revokeObjectURL(a.href);
+    }
+
+    // 图片上传
+    function initUpload() {
+        let zone = document.getElementById('imageUploadZone'), fileInput = imageInput;
+        zone.onclick = () => fileInput.click();
+        fileInput.onchange = (e) => {
+            let files = Array.from(e.target.files);
+            if (currentImages.length + files.length > 4) { alert("最多4张图片"); return; }
+            files.forEach(f => { if (!f.type.startsWith('image/')) return; let reader = new FileReader(); reader.onload = ev => { currentImages.push(ev.target.result); refreshImagePreview(); }; reader.readAsDataURL(f); });
+            fileInput.value = '';
+        };
+        zone.ondragover = (e) => { e.preventDefault(); zone.style.background = '#eef2ff'; };
+        zone.ondragleave = () => { zone.style.background = '#fafcff'; };
+        zone.ondrop = (e) => { e.preventDefault(); zone.style.background = '#fafcff'; let files = Array.from(e.dataTransfer.files).filter(f => f.type.startsWith('image/')); if (currentImages.length + files.length > 4) { alert("最多4张"); return; } files.forEach(f => { let reader = new FileReader(); reader.onload = ev => { currentImages.push(ev.target.result); refreshImagePreview(); }; reader.readAsDataURL(f); }); };
+    }
+    function refreshImagePreview() {
+        imagePreview.innerHTML = '';
+        currentImages.forEach((img, idx) => {
+            let div = document.createElement('div'); div.style.position = 'relative'; div.style.display = 'inline-block'; div.style.margin = '4px';
+            div.innerHTML = `<img src="${img}" class="preview-img"><div style="position:absolute; top:-6px; right:-6px; background:#ef4444; color:white; border-radius:20px; padding:0 5px; cursor:pointer;">✕</div>`;
+            div.querySelector('div:last-child').onclick = () => { currentImages.splice(idx, 1); refreshImagePreview(); };
+            imagePreview.appendChild(div);
+        });
+        if (currentImages.length === 0) imagePreview.innerHTML = '<div class="info-note" style="font-size:0.7rem;">暂未选择图片</div>';
+    }
+
+    // 提交维修记录
+    function addRecord(e) {
+        e.preventDefault();
+        let deviceId = selectedDeviceId.value, deviceName = selectedDeviceName.value;
+        if (!deviceId || !deviceName) { alert("请先选择设备（扫码或点击上报）"); return; }
+        if (!isAuthenticated) { showAuthDialog(() => addRecord(e)); return; }
+        let insp = inspector.value.trim(); if (!insp) { alert("请填写检修人员"); return; }
+        let result = repairResult.value, note = repairNote.value.trim(); if (!note) { alert("请填写维修记录"); return; }
+        let date = repairDate.value; if (!date) date = new Date().toISOString().slice(0,10);
+        let newRecord = { id: Date.now(), deviceId, deviceName, inspector: insp, result, note, images: [...currentImages], repairDate: date, submitTime: new Date().toLocaleString() };
+        repairs.push(newRecord); saveRepairs(); renderDeviceList(); renderRepairTable();
+        currentImages = []; refreshImagePreview(); repairNote.value = ''; inspector.value = ''; repairResult.value = '正常'; repairDate.value = new Date().toISOString().slice(0,10);
+        showToast("维修记录已保存");
+    }
+
+    function renderRepairTable() {
+        if (repairs.length === 0) { tableBody.innerHTML = '<tr><td colspan="6" style="text-align:center;">暂无记录</td></tr>'; return; }
+        let html = '';
+        [...repairs].reverse().forEach(r => {
+            let imgHtml = (r.images && r.images.length) ? `<div>${r.images.slice(0,2).map(img => `<img src="${img}" class="record-img" onclick="showImageModal('${img}')">`).join('')}${r.images.length>2 ? `+${r.images.length-2}` : ''}</div>` : '无';
+            html += `<tr><td><strong>${escapeHtml(r.deviceName)}</strong></td><td>${escapeHtml(r.inspector)}</td><td>${escapeHtml(r.result)}</td><td style="max-width:150px;">${escapeHtml(r.note)}</td><td>${imgHtml}</td><td style="font-size:0.65rem;">${escapeHtml(r.repairDate)}<br>${escapeHtml(r.submitTime)}</td></tr>`;
+        });
+        tableBody.innerHTML = html;
+    }
+
+    function exportAll() {
+        if (repairs.length === 0) { alert("无记录"); return; }
+        let headers = ['设备名称','检修人员','检修结果','维修记录','检修日期','提交时间'];
+        let rows = repairs.map(r => [`"${r.deviceName}"`,`"${r.inspector}"`,`"${r.result}"`,`"${r.note}"`,`"${r.repairDate}"`,`"${r.submitTime}"`].join(','));
+        let csv = [headers.join(','), ...rows].join('\n');
+        let blob = new Blob(["\uFEFF" + csv], { type: "text/csv" });
+        let a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `全部维修记录.csv`; a.click(); URL.revokeObjectURL(a.href);
+    }
+
+    function clearAll() { if (repairs.length === 0) return; if (confirm("⚠️ 永久删除所有维修记录？")) { repairs = []; saveRepairs(); renderDeviceList(); renderRepairTable(); showToast("已清空"); } }
+    function addDevice() { let name = prompt("请输入设备名称"); if (!name) return; let code = prompt("请输入设备编号", name.slice(0,6)); let newId = "dev_" + Date.now() + "_" + Math.random().toString(36).substr(2, 4); devices.push({ id: newId, name, code: code || name, createdAt: Date.now() }); saveDevices(); renderDeviceList(); showToast(`已添加设备: ${name}`); }
+
+    // URL参数自动绑定设备
+    function handleUrlParams() {
+        let params = new URLSearchParams(window.location.search);
+        let deviceId = params.get('device_id');
+        if (deviceId) {
+            let device = devices.find(d => d.id === deviceId);
+            if (device) { selectDevice(device.id, device.name); showToast(`已自动绑定设备: ${device.name}`); }
+            let newUrl = window.location.origin + window.location.pathname; window.history.replaceState({}, document.title, newUrl);
+        }
+    }
+
+    function showToast(msg) { let t = document.createElement('div'); t.className = 'toast'; t.innerText = msg; document.body.appendChild(t); setTimeout(() => t.remove(), 2000); }
+    window.showImageModal = function(src) { let m = document.getElementById('imageModal'), img = document.getElementById('modalImg'); m.style.display = 'flex'; img.src = src; };
+    window.closeModal = function() { document.getElementById('imageModal').style.display = 'none'; };
+    function escapeHtml(s) { if (!s) return ''; return s.replace(/[&<>]/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[m])); }
+
+    // 初始化
+    document.getElementById('repairForm').addEventListener('submit', addRecord);
+    document.getElementById('exportAllBtn').onclick = exportAll;
+    document.getElementById('clearAllBtn').onclick = clearAll;
+    document.getElementById('addDeviceBtn').onclick = addDevice;
+    initUpload(); if (!repairDate.value) repairDate.value = new Date().toISOString().slice(0,10);
+    loadData(); handleUrlParams();
+</script>
+</body>
+</html>
