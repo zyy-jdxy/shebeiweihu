@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
-    <title>实训中心设备维保系统 | 完整可编辑</title>
+    <title>实训中心设备维保系统 | 完整台账管理</title>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; font-family: system-ui, sans-serif; }
         body { background: #f1f5f9; padding: 16px; }
@@ -54,7 +54,7 @@
 <body>
 <div class="container">
     <div class="header">
-        <div class="title"><h1>🔧 实训中心 · 设备全功能维保系统</h1><p>验证密码: jdxy123 | 支持修改设备所有信息</p></div>
+        <div class="title"><h1>🔧 实训中心 · 设备全功能维保系统</h1><p>验证密码: jdxy123 | 含存放地点/价格 | 设备台账单导出</p></div>
         <div class="actions">
             <button class="btn" id="manualAuthBtn">🔐 手动验证</button>
             <button class="btn" id="exportAllBtn">📎 导出全部维修记录</button>
@@ -69,7 +69,7 @@
                 <div class="device-grid" id="deviceListContainer"></div>
                 <div class="info-note">
                     💡 每台设备对应的链接已列出，复制链接到二维码生成工具生成二维码粘贴到设备上。<br>
-                    扫码后自动绑定设备。<strong>✏️ 编辑按钮</strong>可修改设备名称、编号、存放地点、价格，并可选同步历史维修记录。
+                    扫码后自动绑定设备。✏️ 编辑时可修改名称、编号、地点、价格。📄 可单独导出该设备台账。
                 </div>
             </div>
         </div>
@@ -88,7 +88,7 @@
                 </form>
                 <hr>
                 <div><span>📋 维修历史</span><span id="recordCount" style="float:right;">0条</span></div>
-                <div style="max-height: 280px; overflow-y: auto;"><table id="recordTable"><thead><tr><th>设备</th><th>检修人</th><th>结果</th><th>记录</th><th>图片</th><th>日期</th></tr></thead><tbody id="tableBody"><tr><td colspan="6">暂无记录</tr></tbody></table></div>
+                <div style="max-height: 280px; overflow-y: auto;"><table id="recordTable"><thead><tr><th>设备</th><th>检修人</th><th>结果</th><th>记录</th><th>图片</th><th>日期</th></tr></thead><tbody id="tableBody"><tr><td colspan="6">暂无记录</td></tr></tbody></table></div>
             </div>
         </div>
     </div>
@@ -98,9 +98,9 @@
 
 <script>
     (function() {
-        const DEVICES_KEY = "FullFeatureDevicesV4";
-        const REPAIRS_KEY = "FullFeatureRepairsV4";
-        const AUTH_KEY = "FullFeatureAuthV4";
+        const DEVICES_KEY = "FullFeatureDevicesV3";
+        const REPAIRS_KEY = "FullFeatureRepairsV3";
+        const AUTH_KEY = "FullFeatureAuthV3";
 
         let devices = [], repairs = [], isAuthenticated = false, authTimer = null, currentImages = [];
         const VALID_PASSWORD = "jdxy123";
@@ -241,7 +241,7 @@
         function getCurrentPageUrl() { return window.location.href.split('?')[0]; }
         function getDeviceLink(deviceId) { return getCurrentPageUrl() + "?device_id=" + encodeURIComponent(deviceId); }
 
-        // 新增设备
+        // 新增设备（收集所有字段）
         function addNewDevice() {
             let name = prompt("请输入设备名称");
             if (!name) return;
@@ -342,7 +342,7 @@
             }
         }
 
-        // 导出单台设备台账
+        // 导出单台设备台账（CSV）
         function exportSingleDeviceInfo(deviceId, deviceName) {
             const device = devices.find(d => d.id === deviceId);
             if (!device) { alert("设备不存在"); return; }
@@ -430,7 +430,7 @@
             });
             deviceListContainer.innerHTML = html;
 
-            // 绑定事件
+            // 复制链接
             document.querySelectorAll('.copy-btn').forEach(btn => {
                 btn.onclick = (e) => {
                     e.stopPropagation();
@@ -438,15 +438,19 @@
                     navigator.clipboard.writeText(link).then(() => showToast("链接已复制"));
                 };
             });
+            // 上报
             document.querySelectorAll('.select-device').forEach(btn => {
                 btn.onclick = () => selectDevice(btn.dataset.id, btn.dataset.name);
             });
+            // 导出单设备维修记录
             document.querySelectorAll('.export-device').forEach(btn => {
                 btn.onclick = () => exportDeviceRecords(btn.dataset.id, btn.dataset.name);
             });
+            // 导出单设备台账
             document.querySelectorAll('.export-device-info-btn').forEach(btn => {
                 btn.onclick = () => exportSingleDeviceInfo(btn.dataset.id, btn.dataset.name);
             });
+            // 编辑
             document.querySelectorAll('.edit-btn').forEach(btn => {
                 btn.onclick = () => {
                     const id = btn.dataset.id;
@@ -457,6 +461,7 @@
                     editDevice(id, name, code, location, price);
                 };
             });
+            // 删除
             document.querySelectorAll('.delete-btn').forEach(btn => {
                 btn.onclick = () => {
                     const id = btn.dataset.id;
@@ -567,7 +572,7 @@
         }
 
         function renderRepairTable() {
-            if (repairs.length === 0) { tableBody.innerHTML = '<tr><td colspan="6" style="text-align:center;">暂无记录</tr>'; return; }
+            if (repairs.length === 0) { tableBody.innerHTML = '<tr><td colspan="6" style="text-align:center;">暂无记录</td></tr>'; return; }
             let html = '';
             [...repairs].reverse().forEach(r => {
                 const imgsHtml = (r.images && r.images.length) ? `<div>${r.images.slice(0,2).map(img => `<img src="${img}" class="record-img" onclick="showImageModal('${img}')">`).join('')}${r.images.length>2 ? `+${r.images.length-2}` : ''}</div>` : '无';
